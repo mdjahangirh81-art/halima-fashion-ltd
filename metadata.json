@@ -1,0 +1,6 @@
+{
+  "name": "Halima Fashion Ltd.",
+  "description": "Corporate operations, automatic production calendar, workforce CV directory, and role-based factory management portal for Halima Fashion Ltd., BISIC, Konabari, Gazipur.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
