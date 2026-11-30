@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { AccountStatus, UserRole } from '../types/factory';
+import type { AccountStatus, UserRole } from '../types/factory.js';
 
 export interface IUserDocument {
   username: string;

@@ -18,25 +18,25 @@ import {
   type UserAccount,
   type UserRole,
   type WorkerProfile,
-} from '../types/factory';
-import { hashPassword } from './auth';
+} from '../types/factory.js';
+import { hashPassword } from './auth.js';
 import {
   connectToDatabase,
   getLastMongoError,
   isMongoConfigured,
   resetMongoRetryCooldown,
-} from './mongodb';
-import { UserModel } from '../models/User';
-import { WorkerModel } from '../models/Worker';
-import { ScheduleEventModel } from '../models/ScheduleEvent';
-import { ProductionOrderModel } from '../models/ProductionOrder';
-import { AttendanceModel } from '../models/Attendance';
-import { AccountingEntryModel } from '../models/AccountingEntry';
-import { FactorySettingsModel } from '../models/FactorySettings';
-import { QualityLogModel } from '../models/QualityLog';
-import { OwnerProfileModel } from '../models/OwnerProfile';
-import { FactoryFeedPostModel } from '../models/FactoryFeedPost';
-import { BuyerInquiryModel } from '../models/BuyerInquiry';
+} from './mongodb.js';
+import { UserModel } from '../models/User.js';
+import { WorkerModel } from '../models/Worker.js';
+import { ScheduleEventModel } from '../models/ScheduleEvent.js';
+import { ProductionOrderModel } from '../models/ProductionOrder.js';
+import { AttendanceModel } from '../models/Attendance.js';
+import { AccountingEntryModel } from '../models/AccountingEntry.js';
+import { FactorySettingsModel } from '../models/FactorySettings.js';
+import { QualityLogModel } from '../models/QualityLog.js';
+import { OwnerProfileModel } from '../models/OwnerProfile.js';
+import { FactoryFeedPostModel } from '../models/FactoryFeedPost.js';
+import { BuyerInquiryModel } from '../models/BuyerInquiry.js';
 
 interface StoredUser extends UserAccount {
   passwordHash: string;

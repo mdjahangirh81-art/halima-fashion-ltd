@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { ScheduleCategory, ScheduleStatus } from '../types/factory';
+import type { ScheduleCategory, ScheduleStatus } from '../types/factory.js';
 
 export interface IScheduleEventDocument {
   title: string;

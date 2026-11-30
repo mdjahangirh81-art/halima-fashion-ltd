@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { OrderStatus } from '../types/factory';
+import type { OrderStatus } from '../types/factory.js';
 
 export interface IProductionOrderDocument {
   poNumber: string;

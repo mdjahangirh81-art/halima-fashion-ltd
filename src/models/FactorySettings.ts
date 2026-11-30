@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { DEFAULT_FACTORY_SETTINGS } from '../types/factory';
+import { DEFAULT_FACTORY_SETTINGS } from '../types/factory.js';
 
 export interface IFactorySettingsDocument {
   key: string;

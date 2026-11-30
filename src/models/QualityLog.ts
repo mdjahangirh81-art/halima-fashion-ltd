@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { QualityStatus } from '../types/factory';
+import type { QualityStatus } from '../types/factory.js';
 
 export interface IQualityLogDocument {
   dateKey: string;

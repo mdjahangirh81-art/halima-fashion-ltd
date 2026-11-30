@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { UserRole } from '../types/factory';
+import type { UserRole } from '../types/factory.js';
 
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 

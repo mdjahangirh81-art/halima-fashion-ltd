@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { Department, ShiftType, WorkerStatus } from '../types/factory';
+import type { Department, ShiftType, WorkerStatus } from '../types/factory.js';
 
 export interface IWorkerDocument {
   employeeId: string;

@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { BuyerInquiryStatus } from '../types/factory';
+import type { BuyerInquiryStatus } from '../types/factory.js';
 
 export interface IBuyerInquiryDocument {
   inquiryNumber: string;

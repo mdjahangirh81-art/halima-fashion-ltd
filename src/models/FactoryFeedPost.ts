@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { FeedPostCategory } from '../types/factory';
+import type { FeedPostCategory } from '../types/factory.js';
 
 export interface IFactoryFeedPostDocument {
   category: FeedPostCategory;
