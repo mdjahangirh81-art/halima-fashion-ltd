@@ -157,6 +157,45 @@ export type Department =
 export type ShiftType = 'Day' | 'Night' | 'General';
 export type WorkerStatus = 'Active' | 'On Leave' | 'Inactive';
 
+export const BLOOD_GROUPS = [
+  'A+',
+  'A-',
+  'B+',
+  'B-',
+  'O+',
+  'O-',
+  'AB+',
+  'AB-',
+  'Unknown',
+] as const;
+export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export const GENDER_OPTIONS = ['Male', 'Female', 'Other'] as const;
+export type GenderType = (typeof GENDER_OPTIONS)[number];
+
+export const SALARY_PAYMENT_METHODS = [
+  'Cash',
+  'Bank Transfer',
+  'bKash',
+  'Nagad',
+  'Rocket',
+  'Upay',
+  'Other Mobile Banking',
+] as const;
+export type SalaryPaymentMethod = (typeof SALARY_PAYMENT_METHODS)[number];
+
+export const NOMINEE_RELATIONS = [
+  'Spouse',
+  'Father',
+  'Mother',
+  'Son',
+  'Daughter',
+  'Brother',
+  'Sister',
+  'Other',
+] as const;
+export type NomineeRelation = (typeof NOMINEE_RELATIONS)[number];
+
 export interface WorkerProfile {
   id: string;
   employeeId: string;
@@ -181,6 +220,28 @@ export interface WorkerProfile {
   nidFrontPhoto?: string;
   nidBackPhoto?: string;
   summary: string;
+  // Personal & Emergency Details
+  bloodGroup?: BloodGroup;
+  guardianName?: string;
+  dateOfBirth?: string;
+  gender?: GenderType;
+  emergencyContactName?: string;
+  emergencyPhone?: string;
+  // Salary Payment & Banking Information
+  paymentMethod?: SalaryPaymentMethod;
+  mobileBankingNumber?: string;
+  bankName?: string;
+  bankBranchName?: string;
+  bankAccountHolder?: string;
+  bankAccountNumber?: string;
+  // Nominee Information & Documents
+  nomineeName?: string;
+  nomineeRelation?: string;
+  nomineePhone?: string;
+  nomineeNidNumber?: string;
+  nomineePhoto?: string;
+  nomineeNidFrontPhoto?: string;
+  nomineeNidBackPhoto?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -308,6 +369,14 @@ export interface OwnerProfile {
   photoUrl?: string;
   bio: string; // Detailed bio-data / background / career history
   highlights?: string; // Achievements / Good notes / vision
+  // Public / Buyer-Facing Governance Fields
+  education?: string; // e.g. MBA, B.Sc. in Textile Engineering
+  experienceYears?: number; // Years in garments / textile industry
+  linkedinUrl?: string; // LinkedIn or Corporate Profile URL
+  signatureUrl?: string; // Compressed digital signature image data URI
+  // Confidential Admin-Only Corporate Record Fields (stripped for non-admin callers)
+  sharePercentage?: number; // Ownership / Share Percentage (%)
+  nidOrTinNumber?: string; // NID / Passport / TIN Number
   orderIndex: number; // Sorting sequence
   status: 'Active' | 'Honorary' | 'Advisor';
   createdBy?: string;
@@ -324,18 +393,33 @@ export type FeedPostCategory =
   | 'operational_notice'
   | 'factory_news';
 
+export const FEED_DEPARTMENTS = [
+  'All Factory',
+  'Cutting',
+  'Sewing Line A',
+  'Sewing Line B',
+  'Finishing',
+  'Quality Control',
+  'Admin & HR',
+] as const;
+
 export interface FactoryFeedPost {
   id: string;
   category: FeedPostCategory;
   title: string; // Post title / headline
   content: string; // Detailed story, description, good/bad work appraisal, updates
-  photoUrl?: string; // High-resolution photo (auto-compressed for fast loading)
+  photoUrl?: string; // Cover / primary high-resolution photo (backward compatible)
+  photos?: string[]; // Up to 4 auto-compressed photos per post
   caption?: string; // Short photo caption
   workerName?: string; // Optional worker / operator highlighted
   workerDesignation?: string;
   workerPhotoUrl?: string;
   badge?: string; // e.g. "Best Operator of the Month", "Line Efficiency Record"
+  departmentTag?: string; // Optional Department / Production Line tag
+  isPinned?: boolean; // Pin post to top / Urgent Notice
+  eventDate?: string; // Optional Event / Achievement Date (YYYY-MM-DD)
   likesCount: number;
+  celebrationsCount?: number; // Celebrate / Acknowledge counter
   authorName: string;
   authorRole: string;
   createdBy?: string;

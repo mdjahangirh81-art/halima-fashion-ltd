@@ -122,7 +122,7 @@ function toWorker(doc: any): WorkerProfile {
     department: doc.department,
     lineAssignment: doc.lineAssignment,
     phone: doc.phone,
-    email: doc.email,
+    email: doc.email || undefined,
     address: doc.address,
     nidNumber: doc.nidNumber || '',
     joiningDate: doc.joiningDate,
@@ -133,10 +133,29 @@ function toWorker(doc: any): WorkerProfile {
     monthlyWageBdt: Number(doc.monthlyWageBdt ?? 0),
     shift: doc.shift,
     status: doc.status,
-    photoUrl: doc.photoUrl,
-    nidFrontPhoto: doc.nidFrontPhoto,
-    nidBackPhoto: doc.nidBackPhoto,
+    photoUrl: doc.photoUrl || undefined,
+    nidFrontPhoto: doc.nidFrontPhoto || undefined,
+    nidBackPhoto: doc.nidBackPhoto || undefined,
     summary: doc.summary,
+    bloodGroup: doc.bloodGroup || undefined,
+    guardianName: doc.guardianName || undefined,
+    dateOfBirth: doc.dateOfBirth || undefined,
+    gender: doc.gender || undefined,
+    emergencyContactName: doc.emergencyContactName || undefined,
+    emergencyPhone: doc.emergencyPhone || undefined,
+    paymentMethod: doc.paymentMethod || undefined,
+    mobileBankingNumber: doc.mobileBankingNumber || undefined,
+    bankName: doc.bankName || undefined,
+    bankBranchName: doc.bankBranchName || undefined,
+    bankAccountHolder: doc.bankAccountHolder || undefined,
+    bankAccountNumber: doc.bankAccountNumber || undefined,
+    nomineeName: doc.nomineeName || undefined,
+    nomineeRelation: doc.nomineeRelation || undefined,
+    nomineePhone: doc.nomineePhone || undefined,
+    nomineeNidNumber: doc.nomineeNidNumber || undefined,
+    nomineePhoto: doc.nomineePhoto || undefined,
+    nomineeNidFrontPhoto: doc.nomineeNidFrontPhoto || undefined,
+    nomineeNidBackPhoto: doc.nomineeNidBackPhoto || undefined,
     createdAt: new Date(doc.createdAt).toISOString(),
     updatedAt: new Date(doc.updatedAt).toISOString(),
   };
@@ -271,8 +290,8 @@ function toQualityLog(doc: any): QualityLogItem {
   };
 }
 
-function toOwnerProfile(doc: any): OwnerProfile {
-  return {
+function toOwnerProfile(doc: any, includeConfidential = false): OwnerProfile {
+  const base: OwnerProfile = {
     id: String(doc._id ?? doc.id),
     fullName: doc.fullName,
     title: doc.title,
@@ -282,6 +301,13 @@ function toOwnerProfile(doc: any): OwnerProfile {
     photoUrl: doc.photoUrl || undefined,
     bio: doc.bio,
     highlights: doc.highlights || undefined,
+    education: doc.education || undefined,
+    experienceYears:
+      typeof doc.experienceYears === 'number' && Number.isFinite(doc.experienceYears)
+        ? doc.experienceYears
+        : undefined,
+    linkedinUrl: doc.linkedinUrl || undefined,
+    signatureUrl: doc.signatureUrl || undefined,
     orderIndex: Number(doc.orderIndex ?? 0),
     status: doc.status || 'Active',
     createdBy: doc.createdBy,
@@ -289,21 +315,41 @@ function toOwnerProfile(doc: any): OwnerProfile {
     createdAt: new Date(doc.createdAt).toISOString(),
     updatedAt: new Date(doc.updatedAt).toISOString(),
   };
+
+  if (includeConfidential) {
+    if (typeof doc.sharePercentage === 'number' && Number.isFinite(doc.sharePercentage)) {
+      base.sharePercentage = doc.sharePercentage;
+    }
+    if (doc.nidOrTinNumber) {
+      base.nidOrTinNumber = doc.nidOrTinNumber;
+    }
+  }
+
+  return base;
 }
 
 function toFeedPost(doc: any): FactoryFeedPost {
+  const photos =
+    Array.isArray(doc.photos) && doc.photos.length > 0
+      ? doc.photos.filter((p: unknown) => typeof p === 'string' && p.trim().length > 0)
+      : undefined;
   return {
     id: String(doc._id ?? doc.id),
     category: doc.category || 'factory_news',
     title: doc.title,
     content: doc.content,
-    photoUrl: doc.photoUrl || undefined,
+    photoUrl: doc.photoUrl || (photos?.[0] ?? undefined),
+    photos,
     caption: doc.caption || undefined,
     workerName: doc.workerName || undefined,
     workerDesignation: doc.workerDesignation || undefined,
     workerPhotoUrl: doc.workerPhotoUrl || undefined,
     badge: doc.badge || undefined,
+    departmentTag: doc.departmentTag || undefined,
+    isPinned: Boolean(doc.isPinned),
+    eventDate: doc.eventDate || undefined,
     likesCount: Number(doc.likesCount ?? 0),
+    celebrationsCount: Number(doc.celebrationsCount ?? 0),
     authorName: doc.authorName,
     authorRole: doc.authorRole,
     createdBy: doc.createdBy,
@@ -1220,12 +1266,15 @@ export const repository = {
   },
 
   // --- MANAGING DIRECTORS / OWNERS ---
-  async listOwners(): Promise<OwnerProfile[]> {
+  async listOwners(options?: { includeConfidential?: boolean }): Promise<OwnerProfile[]> {
+    const includeConfidential = Boolean(options?.includeConfidential);
     if (await useMongo()) {
       const docs = await OwnerProfileModel.find().sort({ orderIndex: 1, createdAt: 1 }).lean();
-      return docs.map(toOwnerProfile);
+      return docs.map((doc) => toOwnerProfile(doc, includeConfidential));
     }
-    return [...memoryStore.owners].sort((a, b) => a.orderIndex - b.orderIndex);
+    return [...memoryStore.owners]
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map((o) => toOwnerProfile(o, includeConfidential));
   },
 
   async createOwner(
@@ -1239,7 +1288,7 @@ export const repository = {
         createdBy: actor,
         updatedBy: actor,
       });
-      return toOwnerProfile(doc.toObject());
+      return toOwnerProfile(doc.toObject(), true);
     }
     const created: OwnerProfile = {
       ...data,
@@ -1250,32 +1299,52 @@ export const repository = {
       updatedAt: now,
     };
     memoryStore.owners.push(created);
-    return created;
+    return toOwnerProfile(created, true);
   },
 
   async updateOwner(
     id: string,
-    patch: Partial<Omit<OwnerProfile, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>>,
+    patch: Partial<Omit<OwnerProfile, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>> & {
+      experienceYears?: number | null;
+      sharePercentage?: number | null;
+    },
     actor: string
   ): Promise<OwnerProfile | null> {
+    const setFields: Record<string, unknown> = { updatedBy: actor };
+    const unsetFields: Record<string, 1> = {};
+    for (const [key, val] of Object.entries(patch)) {
+      if (val === null) {
+        unsetFields[key] = 1;
+      } else if (val !== undefined) {
+        setFields[key] = val;
+      }
+    }
+
     if (await useMongo()) {
       if (!mongoose.isValidObjectId(id)) return null;
-      const updated = await OwnerProfileModel.findByIdAndUpdate(
-        id,
-        { $set: { ...patch, updatedBy: actor } },
-        { new: true, runValidators: true }
-      ).lean();
-      return updated ? toOwnerProfile(updated) : null;
+      const updateOp: Record<string, unknown> = { $set: setFields };
+      if (Object.keys(unsetFields).length > 0) {
+        updateOp.$unset = unsetFields;
+      }
+      const updated = await OwnerProfileModel.findByIdAndUpdate(id, updateOp, {
+        new: true,
+        runValidators: true,
+      }).lean();
+      return updated ? toOwnerProfile(updated, true) : null;
     }
     const idx = memoryStore.owners.findIndex((o) => o.id === id);
     if (idx === -1) return null;
-    memoryStore.owners[idx] = {
+    const next: Record<string, unknown> = {
       ...memoryStore.owners[idx],
-      ...patch,
+      ...setFields,
       updatedBy: actor,
       updatedAt: new Date().toISOString(),
     };
-    return memoryStore.owners[idx];
+    for (const key of Object.keys(unsetFields)) {
+      delete next[key];
+    }
+    memoryStore.owners[idx] = next as unknown as OwnerProfile;
+    return toOwnerProfile(memoryStore.owners[idx], true);
   },
 
   async deleteOwner(id: string): Promise<boolean> {
@@ -1290,20 +1359,32 @@ export const repository = {
   },
 
   // --- FACTORY FEED POSTS ---
-  async listFeedPosts(category?: string): Promise<FactoryFeedPost[]> {
+  async listFeedPosts(category?: string, departmentTag?: string): Promise<FactoryFeedPost[]> {
     if (await useMongo()) {
       const filter: Record<string, any> = {};
       if (category && category !== 'All') {
         filter.category = category;
       }
-      const docs = await FactoryFeedPostModel.find(filter).sort({ createdAt: -1 }).lean();
+      if (departmentTag && departmentTag !== 'All') {
+        filter.departmentTag = departmentTag;
+      }
+      const docs = await FactoryFeedPostModel.find(filter)
+        .sort({ isPinned: -1, createdAt: -1 })
+        .lean();
       return docs.map(toFeedPost);
     }
     let list = [...memoryStore.feedPosts];
     if (category && category !== 'All') {
       list = list.filter((p) => p.category === category);
     }
-    return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (departmentTag && departmentTag !== 'All') {
+      list = list.filter((p) => p.departmentTag === departmentTag);
+    }
+    return list.sort((a, b) => {
+      const pinDiff = (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
+      if (pinDiff !== 0) return pinDiff;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
   },
 
   async createFeedPost(
@@ -1381,6 +1462,22 @@ export const repository = {
     if (!post) return null;
     post.likesCount += 1;
     return post.likesCount;
+  },
+
+  async celebrateFeedPost(id: string): Promise<number | null> {
+    if (await useMongo()) {
+      if (!mongoose.isValidObjectId(id)) return null;
+      const updated = await FactoryFeedPostModel.findByIdAndUpdate(
+        id,
+        { $inc: { celebrationsCount: 1 } },
+        { new: true }
+      ).lean();
+      return updated ? Number(updated.celebrationsCount ?? 0) : null;
+    }
+    const post = memoryStore.feedPosts.find((p) => p.id === id);
+    if (!post) return null;
+    post.celebrationsCount = Number(post.celebrationsCount ?? 0) + 1;
+    return post.celebrationsCount;
   },
 
   // --- CONFIDENTIAL BUYER INQUIRIES & ORDERS ---

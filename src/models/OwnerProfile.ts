@@ -9,6 +9,12 @@ export interface IOwnerProfileDocument {
   photoUrl?: string;
   bio: string;
   highlights?: string;
+  education?: string;
+  experienceYears?: number;
+  linkedinUrl?: string;
+  signatureUrl?: string;
+  sharePercentage?: number;
+  nidOrTinNumber?: string;
   orderIndex: number;
   status: 'Active' | 'Honorary' | 'Advisor';
   createdBy: string;
@@ -27,6 +33,12 @@ const OwnerProfileSchema = new Schema<IOwnerProfileDocument>(
     photoUrl: { type: String, default: '', trim: true },
     bio: { type: String, required: true, trim: true, maxlength: 5000 },
     highlights: { type: String, default: '', trim: true, maxlength: 2000 },
+    education: { type: String, default: '', trim: true, maxlength: 200 },
+    experienceYears: { type: Number, min: 0, max: 80 },
+    linkedinUrl: { type: String, default: '', trim: true, maxlength: 300 },
+    signatureUrl: { type: String, default: '', trim: true },
+    sharePercentage: { type: Number, min: 0, max: 100 },
+    nidOrTinNumber: { type: String, default: '', trim: true, maxlength: 80 },
     orderIndex: { type: Number, default: 0 },
     status: {
       type: String,

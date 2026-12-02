@@ -1,5 +1,12 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import type { Department, ShiftType, WorkerStatus } from '../types/factory.js';
+import type {
+  BloodGroup,
+  Department,
+  GenderType,
+  SalaryPaymentMethod,
+  ShiftType,
+  WorkerStatus,
+} from '../types/factory.js';
 
 export interface IWorkerDocument {
   employeeId: string;
@@ -24,6 +31,28 @@ export interface IWorkerDocument {
   nidFrontPhoto?: string;
   nidBackPhoto?: string;
   summary: string;
+  // Personal & Emergency Details
+  bloodGroup?: BloodGroup | '';
+  guardianName?: string;
+  dateOfBirth?: string;
+  gender?: GenderType | '';
+  emergencyContactName?: string;
+  emergencyPhone?: string;
+  // Salary Payment & Banking Information
+  paymentMethod?: SalaryPaymentMethod | '';
+  mobileBankingNumber?: string;
+  bankName?: string;
+  bankBranchName?: string;
+  bankAccountHolder?: string;
+  bankAccountNumber?: string;
+  // Nominee Information & Documents
+  nomineeName?: string;
+  nomineeRelation?: string;
+  nomineePhone?: string;
+  nomineeNidNumber?: string;
+  nomineePhoto?: string;
+  nomineeNidFrontPhoto?: string;
+  nomineeNidBackPhoto?: string;
   createdBy: string;
   updatedBy: string;
   createdAt: Date;
@@ -82,6 +111,28 @@ const WorkerSchema = new Schema<IWorkerDocument>(
     nidFrontPhoto: { type: String },
     nidBackPhoto: { type: String },
     summary: { type: String, required: true, trim: true, maxlength: 1000 },
+    // Personal & Emergency Details
+    bloodGroup: { type: String, trim: true, maxlength: 20 },
+    guardianName: { type: String, trim: true, maxlength: 120 },
+    dateOfBirth: { type: String, trim: true, maxlength: 20 },
+    gender: { type: String, trim: true, maxlength: 20 },
+    emergencyContactName: { type: String, trim: true, maxlength: 120 },
+    emergencyPhone: { type: String, trim: true, maxlength: 40 },
+    // Salary Payment & Banking Information
+    paymentMethod: { type: String, trim: true, maxlength: 40 },
+    mobileBankingNumber: { type: String, trim: true, maxlength: 40 },
+    bankName: { type: String, trim: true, maxlength: 120 },
+    bankBranchName: { type: String, trim: true, maxlength: 120 },
+    bankAccountHolder: { type: String, trim: true, maxlength: 120 },
+    bankAccountNumber: { type: String, trim: true, maxlength: 60 },
+    // Nominee Information & Documents
+    nomineeName: { type: String, trim: true, maxlength: 120 },
+    nomineeRelation: { type: String, trim: true, maxlength: 60 },
+    nomineePhone: { type: String, trim: true, maxlength: 40 },
+    nomineeNidNumber: { type: String, trim: true, maxlength: 40 },
+    nomineePhoto: { type: String },
+    nomineeNidFrontPhoto: { type: String },
+    nomineeNidBackPhoto: { type: String },
     createdBy: { type: String, required: true },
     updatedBy: { type: String, required: true },
   },

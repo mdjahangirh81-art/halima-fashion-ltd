@@ -207,12 +207,16 @@ function AppContent() {
       setAttendance(attendanceRes.records);
       setAccounting(accountingRes.entries);
       if (activeUser.role === 'admin') {
-        const [usersRes, inqRes] = await Promise.all([
+        const [usersRes, inqRes, adminOwnersRes] = await Promise.all([
           api.listUsers(activeToken),
           api.listBuyerInquiries(activeToken).catch(() => ({ inquiries: [] })),
+          api.listOwners(activeToken).catch(() => ({ owners: [] })),
         ]);
         setUsers(usersRes.users);
         setBuyerInquiries(inqRes.inquiries || []);
+        if (adminOwnersRes.owners?.length) {
+          setOwners(adminOwnersRes.owners);
+        }
       } else {
         setUsers([]);
         setBuyerInquiries([]);
@@ -244,6 +248,9 @@ function AppContent() {
     setAttendance([]);
     setAccounting([]);
     setBuyerInquiries([]);
+    setOwners((prev) =>
+      prev.map(({ sharePercentage: _s, nidOrTinNumber: _n, ...publicOwner }) => publicOwner)
+    );
     if (activeTab === 'access' || activeTab === 'settings' || activeTab === 'buyerInquiries') {
       setActiveTab('overview');
     }
@@ -519,7 +526,7 @@ function AppContent() {
   ) {
     if (!token) return;
     await api.createOwner(token, data);
-    const res = await api.listOwners();
+    const res = await api.listOwners(token);
     setOwners(res.owners);
   }
 
@@ -529,14 +536,14 @@ function AppContent() {
   ) {
     if (!token) return;
     await api.updateOwner(token, id, patch);
-    const res = await api.listOwners();
+    const res = await api.listOwners(token);
     setOwners(res.owners);
   }
 
   async function handleDeleteOwner(id: string) {
     if (!token) return;
     await api.deleteOwner(token, id);
-    const res = await api.listOwners();
+    const res = await api.listOwners(token);
     setOwners(res.owners);
   }
 
@@ -544,7 +551,15 @@ function AppContent() {
   async function handleCreateFeedPost(
     data: Omit<
       FactoryFeedPost,
-      'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy' | 'likesCount' | 'authorName' | 'authorRole'
+      | 'id'
+      | 'createdAt'
+      | 'updatedAt'
+      | 'createdBy'
+      | 'updatedBy'
+      | 'likesCount'
+      | 'celebrationsCount'
+      | 'authorName'
+      | 'authorRole'
     >
   ) {
     if (!token) return;
@@ -576,6 +591,13 @@ function AppContent() {
     const res = await api.likeFeedPost(id);
     setFeedPosts((prev) =>
       prev.map((p) => (p.id === id ? { ...p, likesCount: res.likesCount } : p))
+    );
+  }
+
+  async function handleCelebrateFeedPost(id: string) {
+    const res = await api.celebrateFeedPost(id);
+    setFeedPosts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, celebrationsCount: res.celebrationsCount } : p))
     );
   }
 
@@ -1031,6 +1053,7 @@ function AppContent() {
               onUpdatePost={handleUpdateFeedPost}
               onDeletePost={handleDeleteFeedPost}
               onLikePost={handleLikeFeedPost}
+              onCelebratePost={handleCelebrateFeedPost}
             />
           )}
 

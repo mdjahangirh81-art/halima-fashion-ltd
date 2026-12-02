@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
+  Award,
   Briefcase,
   Edit3,
+  ExternalLink,
+  GraduationCap,
   ImagePlus,
+  Lock,
   Mail,
   MessageCircle,
+  PenTool,
   Phone,
   Plus,
   Shield,
@@ -83,6 +88,25 @@ function formatWhatsAppLink(raw?: string): string {
   return `https://wa.me/${intl}`;
 }
 
+function safeHttpHref(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed || /^(javascript|data|vbscript):/i.test(trimmed)) return '';
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.includes('.')
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
 export function OwnersDirectory({
   owners,
   user,
@@ -107,6 +131,12 @@ export function OwnersDirectory({
   const [photoUrl, setPhotoUrl] = useState('');
   const [bio, setBio] = useState('');
   const [highlights, setHighlights] = useState('');
+  const [education, setEducation] = useState('');
+  const [experienceYears, setExperienceYears] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [signatureUrl, setSignatureUrl] = useState('');
+  const [sharePercentage, setSharePercentage] = useState('');
+  const [nidOrTinNumber, setNidOrTinNumber] = useState('');
   const [status, setStatus] = useState<'Active' | 'Honorary' | 'Advisor'>('Active');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,6 +155,12 @@ export function OwnersDirectory({
     setPhotoUrl('');
     setBio('');
     setHighlights('');
+    setEducation('');
+    setExperienceYears('');
+    setLinkedinUrl('');
+    setSignatureUrl('');
+    setSharePercentage('');
+    setNidOrTinNumber('');
     setStatus('Active');
     setError(null);
     setModalOpen(true);
@@ -140,18 +176,31 @@ export function OwnersDirectory({
     setPhotoUrl(owner.photoUrl || '');
     setBio(owner.bio);
     setHighlights(owner.highlights || '');
+    setEducation(owner.education || '');
+    setExperienceYears(
+      owner.experienceYears !== undefined ? String(owner.experienceYears) : ''
+    );
+    setLinkedinUrl(owner.linkedinUrl || '');
+    setSignatureUrl(owner.signatureUrl || '');
+    setSharePercentage(
+      owner.sharePercentage !== undefined ? String(owner.sharePercentage) : ''
+    );
+    setNidOrTinNumber(owner.nidOrTinNumber || '');
     setStatus(owner.status);
     setError(null);
     setModalOpen(true);
   }
 
-  async function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImageSelect(
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (value: string) => void
+  ) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       setError(null);
       const dataUrl = await compressOwnerImage(file);
-      setPhotoUrl(dataUrl);
+      setter(dataUrl);
     } catch (err: any) {
       setError(err?.message || 'Failed to process owner image.');
     }
@@ -164,18 +213,44 @@ export function OwnersDirectory({
       return;
     }
 
+    const parsedExp =
+      experienceYears.trim() !== '' && Number.isFinite(Number(experienceYears))
+        ? Math.max(0, Math.min(80, Number(experienceYears)))
+        : undefined;
+    const parsedShare =
+      sharePercentage.trim() !== '' && Number.isFinite(Number(sharePercentage))
+        ? Math.max(0, Math.min(100, Number(sharePercentage)))
+        : undefined;
+
+    if (linkedinUrl.trim() && !safeHttpHref(linkedinUrl)) {
+      setError('Please enter a valid LinkedIn or corporate website URL (e.g. https://linkedin.com/in/...).');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
-      const payload = {
+      const isEditing = Boolean(editingOwner);
+      const optStr = (val: string) => (isEditing ? val.trim() : val.trim() || undefined);
+
+      const payload: Omit<
+        OwnerProfile,
+        'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'
+      > = {
         fullName: fullName.trim(),
         title: title.trim(),
-        phone: phone.trim() || undefined,
-        email: email.trim() || undefined,
-        whatsapp: whatsapp.trim() || undefined,
-        photoUrl: photoUrl.trim() || undefined,
+        phone: optStr(phone),
+        email: optStr(email),
+        whatsapp: optStr(whatsapp),
+        photoUrl: optStr(photoUrl),
         bio: bio.trim(),
-        highlights: highlights.trim() || undefined,
+        highlights: optStr(highlights),
+        education: optStr(education),
+        experienceYears: (isEditing ? parsedExp ?? null : parsedExp) as number | undefined,
+        linkedinUrl: optStr(linkedinUrl ? safeHttpHref(linkedinUrl) : ''),
+        signatureUrl: optStr(signatureUrl),
+        sharePercentage: (isEditing ? parsedShare ?? null : parsedShare) as number | undefined,
+        nidOrTinNumber: optStr(nidOrTinNumber),
         orderIndex: editingOwner ? editingOwner.orderIndex : owners.length,
         status,
       };
@@ -301,12 +376,71 @@ export function OwnersDirectory({
                       {owner.bio}
                     </p>
 
+                    {(owner.education || owner.experienceYears !== undefined) && (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+                        {owner.education && (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#142341] text-[#0B162C] dark:text-slate-200 border border-slate-200 dark:border-[#243963]">
+                            <GraduationCap className="w-3 h-3 text-[#9A7835] dark:text-[#E2C27A] shrink-0" />
+                            <span>{owner.education}</span>
+                          </span>
+                        )}
+                        {owner.experienceYears !== undefined && (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#142341] text-[#0B162C] dark:text-slate-200 border border-slate-200 dark:border-[#243963] font-mono tabular-nums">
+                            <Award className="w-3 h-3 text-[#9A7835] dark:text-[#E2C27A] shrink-0" />
+                            <span>
+                              {owner.experienceYears}{' '}
+                              {lang === 'bn' ? 'বছরের অভিজ্ঞতা' : 'Yrs Experience'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     {owner.highlights && (
                       <div className="p-2.5 rounded-lg bg-[#FAF8F4] dark:bg-[#142341] border border-[#EFECE4] dark:border-[#243963] text-[11px] text-[#9A7835] dark:text-[#E2C27A]">
                         <span className="font-semibold">{lang === 'bn' ? 'বিশেষ অর্জন:' : 'Key Note:'}</span>{' '}
                         {owner.highlights}
                       </div>
                     )}
+
+                    {owner.signatureUrl && (
+                      <div className="pt-1">
+                        <div className="inline-flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#243963] bg-white">
+                          <img
+                            src={owner.signatureUrl}
+                            alt={`${owner.fullName} signature`}
+                            referrerPolicy="no-referrer"
+                            className="h-7 max-w-[120px] object-contain"
+                          />
+                          <span className="text-[10px] font-medium text-slate-500 border-l border-slate-200 pl-2">
+                            {lang === 'bn' ? 'অফিসিয়াল স্বাক্ষর' : 'Authorized Signature'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Confidential Admin-Only Corporate Record (Strictly Hidden from Public / Buyers) */}
+                    {isAdmin &&
+                      (owner.sharePercentage !== undefined || owner.nidOrTinNumber) && (
+                        <div className="p-2.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] space-y-1">
+                          <div className="flex items-center gap-1 font-semibold text-amber-900 dark:text-amber-300">
+                            <Lock className="w-3 h-3 shrink-0" />
+                            <span>
+                              {lang === 'bn'
+                                ? 'এডমিন গোপনীয় রেকর্ড'
+                                : 'Confidential Admin-Only Record'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200 font-mono tabular-nums">
+                            {owner.sharePercentage !== undefined && (
+                              <span>Share: {owner.sharePercentage}%</span>
+                            )}
+                            {owner.nidOrTinNumber && (
+                              <span>ID/TIN: {owner.nidOrTinNumber}</span>
+                            )}
+                          </div>
+                        </div>
+                      )}
                   </div>
 
                   {/* Contact Strip & Bio-Data Trigger */}
@@ -339,6 +473,17 @@ export function OwnersDirectory({
                         >
                           <Mail className="w-3.5 h-3.5 text-[#9A7835] dark:text-[#E2C27A]" />
                           <span className="truncate">{owner.email}</span>
+                        </a>
+                      )}
+                      {safeHttpHref(owner.linkedinUrl) && (
+                        <a
+                          href={safeHttpHref(owner.linkedinUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[#0B162C] dark:text-[#E2C27A] hover:underline font-medium"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>{lang === 'bn' ? 'প্রোফাইল লিংক' : 'Profile URL'}</span>
                         </a>
                       )}
                     </div>
@@ -442,9 +587,39 @@ export function OwnersDirectory({
                   {bioModalOwner.phone && <span>Phone: {bioModalOwner.phone}</span>}
                   {bioModalOwner.whatsapp && <span>WhatsApp: {bioModalOwner.whatsapp}</span>}
                   {bioModalOwner.email && <span>Email: {bioModalOwner.email}</span>}
+                  {safeHttpHref(bioModalOwner.linkedinUrl) && (
+                    <a
+                      href={safeHttpHref(bioModalOwner.linkedinUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#9A7835] dark:text-[#E2C27A] hover:underline font-medium"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Corporate / LinkedIn Profile</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
+
+            {(bioModalOwner.education || bioModalOwner.experienceYears !== undefined) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-[#FAF8F4] dark:bg-[#142341] border border-[#EFECE4] dark:border-[#243963]">
+                  <p className="text-slate-500 dark:text-slate-400">Educational Qualification</p>
+                  <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                    {bioModalOwner.education || 'Not Provided'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-[#FAF8F4] dark:bg-[#142341] border border-[#EFECE4] dark:border-[#243963]">
+                  <p className="text-slate-500 dark:text-slate-400">Garments / Textile Industry Experience</p>
+                  <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                    {bioModalOwner.experienceYears !== undefined
+                      ? `${bioModalOwner.experienceYears} Years`
+                      : 'Not Provided'}
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div>
@@ -466,6 +641,48 @@ export function OwnersDirectory({
                   </p>
                 </div>
               )}
+
+              {bioModalOwner.signatureUrl && (
+                <div className="pt-2 border-t border-[#EFECE4] dark:border-[#1E3258]">
+                  <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider mb-2">
+                    {lang === 'bn' ? 'অফিসিয়াল ডিজিটাল স্বাক্ষর' : 'Official Digital Signature'}
+                  </h4>
+                  <div className="inline-block p-3 rounded-lg bg-white border border-slate-200">
+                    <img
+                      src={bioModalOwner.signatureUrl}
+                      alt={`${bioModalOwner.fullName} Digital Signature`}
+                      referrerPolicy="no-referrer"
+                      className="h-14 max-w-[220px] object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {isAdmin &&
+                (bioModalOwner.sharePercentage !== undefined || bioModalOwner.nidOrTinNumber) && (
+                  <div className="p-4 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                      <Shield className="w-3.5 h-3.5" />
+                      <span>Confidential Admin-Only Corporate Record</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <p className="text-slate-500 dark:text-slate-400">Ownership / Share Percentage</p>
+                        <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                          {bioModalOwner.sharePercentage !== undefined
+                            ? `${bioModalOwner.sharePercentage}%`
+                            : 'Not Provided'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500 dark:text-slate-400">NID / Passport / TIN Number</p>
+                        <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                          {bioModalOwner.nidOrTinNumber || 'Not Provided'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
             </div>
           </div>
         )}
@@ -571,49 +788,148 @@ export function OwnersDirectory({
               </div>
             </div>
 
-            {/* Profile Photo Upload */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#1E3258]">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Owner / MD Portrait Photo
-              </label>
-              <div className="flex items-center gap-4">
-                <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-[#0B1528] border border-slate-200 dark:border-[#263C66] shrink-0 flex items-center justify-center">
-                  {photoUrl ? (
-                    <img src={photoUrl} alt="Preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <UserIcon className="w-8 h-8 text-slate-400" />
-                  )}
-                </div>
-                <div className="space-y-1.5 flex-1">
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-white dark:bg-[#142341] border border-slate-200 dark:border-[#263C66] text-[#0B162C] dark:text-slate-100 rounded-lg hover:border-[#B8924A] cursor-pointer">
-                    <ImagePlus className="w-4 h-4 text-[#9A7835] dark:text-[#E2C27A]" />
-                    <span>{photoUrl ? 'Change Portrait' : 'Upload Portrait'}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={handleImageSelect}
-                    />
+            {/* Public / Buyer-Facing Governance Fields */}
+            <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#1E3258]">
+              <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                Public Governance &amp; Executive Credentials
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Educational Qualification
                   </label>
-                  {photoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setPhotoUrl('')}
-                      className="block text-[11px] text-red-600 dark:text-red-400 hover:underline"
-                    >
-                      Remove photo
-                    </button>
-                  )}
-                  <p className="text-[11px] text-slate-500">
-                    JPG/PNG/WebP, automatically compressed for fast loading.
-                  </p>
+                  <input
+                    type="text"
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                    placeholder="e.g. MBA, B.Sc. in Textile Engineering"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Garment Industry Experience (Years)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={80}
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    placeholder="e.g. 15"
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  LinkedIn / Corporate Profile URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  placeholder="https://www.linkedin.com/in/username"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
+                />
+              </div>
+            </div>
+
+            {/* Profile Photo & Digital Signature Uploads */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-[#1E3258]">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Owner / MD Portrait Photo
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-[#0B1528] border border-slate-200 dark:border-[#263C66] shrink-0 flex items-center justify-center">
+                    {photoUrl ? (
+                      <img src={photoUrl} alt="Portrait preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <UserIcon className="w-8 h-8 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="space-y-1.5 flex-1">
+                    <label className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold bg-white dark:bg-[#142341] border border-slate-200 dark:border-[#263C66] text-[#0B162C] dark:text-slate-100 rounded-lg hover:border-[#B8924A] cursor-pointer">
+                      <ImagePlus className="w-4 h-4 text-[#9A7835] dark:text-[#E2C27A]" />
+                      <span>{photoUrl ? 'Change Portrait' : 'Upload Portrait'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void handleImageSelect(e, setPhotoUrl);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl('')}
+                        className="block text-[11px] text-red-600 dark:text-red-400 hover:underline"
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                    <p className="text-[11px] text-slate-500">
+                      JPG/PNG/WebP, auto-compressed.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Digital Signature Image (Optional)
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="w-28 h-20 rounded-xl overflow-hidden bg-white border border-slate-200 dark:border-[#263C66] shrink-0 flex items-center justify-center p-1.5">
+                    {signatureUrl ? (
+                      <img
+                        src={signatureUrl}
+                        alt="Signature preview"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <PenTool className="w-6 h-6 text-slate-300" />
+                    )}
+                  </div>
+                  <div className="space-y-1.5 flex-1">
+                    <label className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold bg-white dark:bg-[#142341] border border-slate-200 dark:border-[#263C66] text-[#0B162C] dark:text-slate-100 rounded-lg hover:border-[#B8924A] cursor-pointer">
+                      <ImagePlus className="w-4 h-4 text-[#9A7835] dark:text-[#E2C27A]" />
+                      <span>{signatureUrl ? 'Change Signature' : 'Upload Signature'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void handleImageSelect(e, setSignatureUrl);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {signatureUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSignatureUrl('')}
+                        className="block text-[11px] text-red-600 dark:text-red-400 hover:underline"
+                      >
+                        Remove signature
+                      </button>
+                    )}
+                    <p className="text-[11px] text-slate-500">
+                      For official bio-data &amp; documents.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Bio-Data & Background Story *
+                Bio-Data &amp; Background Story *
               </label>
               <textarea
                 required
@@ -627,7 +943,7 @@ export function OwnersDirectory({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                Vision & Key Highlights (Optional)
+                Vision &amp; Key Highlights (Optional)
               </label>
               <textarea
                 rows={2}
@@ -636,6 +952,48 @@ export function OwnersDirectory({
                 placeholder="e.g. Vision for Halima Fashion Ltd., special achievements, expansion plans..."
                 className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
               />
+            </div>
+
+            {/* Confidential Admin-Only Corporate Record Fields */}
+            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Confidential Admin-Only Corporate Records</span>
+                </div>
+                <p className="text-[11px] text-amber-800/80 dark:text-amber-200/80 mt-0.5">
+                  Visible strictly to logged-in Admins and completely hidden from public &amp; buyer views.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Ownership / Share Percentage (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    value={sharePercentage}
+                    onChange={(e) => setSharePercentage(e.target.value)}
+                    placeholder="e.g. 50"
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    NID / Passport / TIN Number
+                  </label>
+                  <input
+                    type="text"
+                    value={nidOrTinNumber}
+                    onChange={(e) => setNidOrTinNumber(e.target.value)}
+                    placeholder="Confidential ID or TIN number"
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-lg"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

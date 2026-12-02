@@ -461,7 +461,8 @@ export const api = {
     ),
 
   // Managing Directors / Owners
-  listOwners: () => request<{ owners: OwnerProfile[] }>('/api/owners'),
+  listOwners: (token?: string | null) =>
+    request<{ owners: OwnerProfile[] }>('/api/owners', {}, token ?? undefined),
 
   createOwner: (
     token: string,
@@ -492,14 +493,28 @@ export const api = {
     ),
 
   // Factory Feed Posts
-  listFeedPosts: (category?: string) => {
-    const qs = category && category !== 'All' ? `?category=${encodeURIComponent(category)}` : '';
-    return request<{ posts: FactoryFeedPost[] }>(`/api/feed-posts${qs}`);
+  listFeedPosts: (category?: string, departmentTag?: string) => {
+    const params = new URLSearchParams();
+    if (category && category !== 'All') params.set('category', category);
+    if (departmentTag && departmentTag !== 'All') params.set('departmentTag', departmentTag);
+    const qs = params.toString();
+    return request<{ posts: FactoryFeedPost[] }>(`/api/feed-posts${qs ? `?${qs}` : ''}`);
   },
 
   createFeedPost: (
     token: string,
-    body: Omit<FactoryFeedPost, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy' | 'likesCount' | 'authorName' | 'authorRole'>
+    body: Omit<
+      FactoryFeedPost,
+      | 'id'
+      | 'createdAt'
+      | 'updatedAt'
+      | 'createdBy'
+      | 'updatedBy'
+      | 'likesCount'
+      | 'celebrationsCount'
+      | 'authorName'
+      | 'authorRole'
+    >
   ) =>
     request<{ post: FactoryFeedPost }>(
       '/api/feed-posts',
@@ -527,6 +542,11 @@ export const api = {
 
   likeFeedPost: (id: string) =>
     request<{ likesCount: number }>(`/api/feed-posts/${encodeURIComponent(id)}/like`, {
+      method: 'POST',
+    }),
+
+  celebrateFeedPost: (id: string) =>
+    request<{ celebrationsCount: number }>(`/api/feed-posts/${encodeURIComponent(id)}/celebrate`, {
       method: 'POST',
     }),
 

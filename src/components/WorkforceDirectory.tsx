@@ -12,12 +12,19 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import {
+  BLOOD_GROUPS,
   DEFAULT_FACTORY_SETTINGS,
   GARMENT_DESIGNATIONS,
+  GENDER_OPTIONS,
+  NOMINEE_RELATIONS,
   SALARY_CATEGORIES,
+  SALARY_PAYMENT_METHODS,
+  type BloodGroup,
   type Department,
   type FactorySettings,
+  type GenderType,
   type RolePermissions,
+  type SalaryPaymentMethod,
   type ShiftType,
   type WorkerProfile,
   type WorkerStatus,
@@ -166,6 +173,31 @@ export function WorkforceDirectory({
   const [nidFrontPhoto, setNidFrontPhoto] = useState<string>('');
   const [nidBackPhoto, setNidBackPhoto] = useState<string>('');
 
+  // Personal & Emergency Details
+  const [bloodGroup, setBloodGroup] = useState<BloodGroup | ''>('');
+  const [guardianName, setGuardianName] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [gender, setGender] = useState<GenderType | ''>('');
+  const [emergencyContactName, setEmergencyContactName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
+
+  // Salary Payment & Banking Information
+  const [paymentMethod, setPaymentMethod] = useState<SalaryPaymentMethod | ''>('');
+  const [mobileBankingNumber, setMobileBankingNumber] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [bankBranchName, setBankBranchName] = useState('');
+  const [bankAccountHolder, setBankAccountHolder] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+
+  // Nominee Information & Documents
+  const [nomineeName, setNomineeName] = useState('');
+  const [nomineeRelation, setNomineeRelation] = useState('');
+  const [nomineePhone, setNomineePhone] = useState('');
+  const [nomineeNidNumber, setNomineeNidNumber] = useState('');
+  const [nomineePhoto, setNomineePhoto] = useState<string>('');
+  const [nomineeNidFrontPhoto, setNomineeNidFrontPhoto] = useState<string>('');
+  const [nomineeNidBackPhoto, setNomineeNidBackPhoto] = useState<string>('');
+
   const availableDesignations = useMemo(() => {
     const set = new Set<string>(baseDesignations);
     for (const w of workers) {
@@ -233,6 +265,25 @@ export function WorkforceDirectory({
     setPhotoUrl('');
     setNidFrontPhoto('');
     setNidBackPhoto('');
+    setBloodGroup('');
+    setGuardianName('');
+    setDateOfBirth('');
+    setGender('');
+    setEmergencyContactName('');
+    setEmergencyPhone('');
+    setPaymentMethod('');
+    setMobileBankingNumber('');
+    setBankName('');
+    setBankBranchName('');
+    setBankAccountHolder('');
+    setBankAccountNumber('');
+    setNomineeName('');
+    setNomineeRelation('');
+    setNomineePhone('');
+    setNomineeNidNumber('');
+    setNomineePhoto('');
+    setNomineeNidFrontPhoto('');
+    setNomineeNidBackPhoto('');
     setFormError(null);
     setModalOpen(true);
   }
@@ -268,6 +319,25 @@ export function WorkforceDirectory({
     setPhotoUrl(w.photoUrl ?? '');
     setNidFrontPhoto(w.nidFrontPhoto ?? '');
     setNidBackPhoto(w.nidBackPhoto ?? '');
+    setBloodGroup(w.bloodGroup ?? '');
+    setGuardianName(w.guardianName ?? '');
+    setDateOfBirth(w.dateOfBirth ?? '');
+    setGender(w.gender ?? '');
+    setEmergencyContactName(w.emergencyContactName ?? '');
+    setEmergencyPhone(w.emergencyPhone ?? '');
+    setPaymentMethod(w.paymentMethod ?? '');
+    setMobileBankingNumber(w.mobileBankingNumber ?? '');
+    setBankName(w.bankName ?? '');
+    setBankBranchName(w.bankBranchName ?? '');
+    setBankAccountHolder(w.bankAccountHolder ?? '');
+    setBankAccountNumber(w.bankAccountNumber ?? '');
+    setNomineeName(w.nomineeName ?? '');
+    setNomineeRelation(w.nomineeRelation ?? '');
+    setNomineePhone(w.nomineePhone ?? '');
+    setNomineeNidNumber(w.nomineeNidNumber ?? '');
+    setNomineePhoto(w.nomineePhoto ?? '');
+    setNomineeNidFrontPhoto(w.nomineeNidFrontPhoto ?? '');
+    setNomineeNidBackPhoto(w.nomineeNidBackPhoto ?? '');
     setFormError(null);
     setModalOpen(true);
   }
@@ -306,7 +376,10 @@ export function WorkforceDirectory({
 
     setSubmitting(true);
     try {
-      const payload = {
+      const isEditing = Boolean(editingWorker);
+      const optStr = (value: string) => (isEditing ? value.trim() : value.trim() || undefined);
+
+      const payload: Omit<WorkerProfile, 'id' | 'createdAt' | 'updatedAt'> = {
         employeeId: employeeId.trim(),
         fullName: fullName.trim(),
         designation: finalDesignation,
@@ -314,7 +387,7 @@ export function WorkforceDirectory({
         department,
         lineAssignment: lineAssignment.trim(),
         phone: phone.trim(),
-        email: email.trim() || undefined,
+        email: optStr(email),
         address: address.trim(),
         nidNumber: nidNumber.trim(),
         joiningDate,
@@ -331,12 +404,33 @@ export function WorkforceDirectory({
           .split(',')
           .map((c) => c.trim())
           .filter(Boolean),
-        photoUrl: photoUrl.trim() || undefined,
-        nidFrontPhoto: nidFrontPhoto.trim() || undefined,
-        nidBackPhoto: nidBackPhoto.trim() || undefined,
+        photoUrl: optStr(photoUrl),
+        nidFrontPhoto: optStr(nidFrontPhoto),
+        nidBackPhoto: optStr(nidBackPhoto),
         summary:
           summary.trim() ||
           `${finalDesignation} (${finalCategory}) at ${settings.companyName}.`,
+        bloodGroup: (isEditing ? bloodGroup : bloodGroup || undefined) as BloodGroup | undefined,
+        guardianName: optStr(guardianName),
+        dateOfBirth: optStr(dateOfBirth),
+        gender: (isEditing ? gender : gender || undefined) as GenderType | undefined,
+        emergencyContactName: optStr(emergencyContactName),
+        emergencyPhone: optStr(emergencyPhone),
+        paymentMethod: (isEditing
+          ? paymentMethod
+          : paymentMethod || undefined) as SalaryPaymentMethod | undefined,
+        mobileBankingNumber: optStr(mobileBankingNumber),
+        bankName: optStr(bankName),
+        bankBranchName: optStr(bankBranchName),
+        bankAccountHolder: optStr(bankAccountHolder),
+        bankAccountNumber: optStr(bankAccountNumber),
+        nomineeName: optStr(nomineeName),
+        nomineeRelation: optStr(nomineeRelation),
+        nomineePhone: optStr(nomineePhone),
+        nomineeNidNumber: optStr(nomineeNidNumber),
+        nomineePhoto: optStr(nomineePhoto),
+        nomineeNidFrontPhoto: optStr(nomineeNidFrontPhoto),
+        nomineeNidBackPhoto: optStr(nomineeNidBackPhoto),
       };
 
       if (editingWorker) {
@@ -691,6 +785,106 @@ export function WorkforceDirectory({
                   </div>
                 </div>
 
+                {/* Personal & Emergency Details */}
+                <div className="pb-6 border-b border-slate-100 dark:border-[#1E3258] space-y-3">
+                  <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                    Personal &amp; Emergency Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Father&apos;s / Husband&apos;s Name</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.guardianName || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Date of Birth</p>
+                      <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.dateOfBirth || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Gender &amp; Blood Group</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.gender || 'Not Specified'} ·{' '}
+                        <span className="font-mono text-[#9A7835] dark:text-[#E2C27A]">
+                          {activeWorker.bloodGroup || 'Unknown'}
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Emergency Contact Name</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.emergencyContactName || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <p className="text-slate-500 dark:text-slate-400">Emergency Phone Number</p>
+                      <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.emergencyPhone || 'Not Provided'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Salary Payment & Banking Information */}
+                <div className="pb-6 border-b border-slate-100 dark:border-[#1E3258] space-y-3">
+                  <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                    Salary Payment &amp; Banking Information
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Payment Method</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.paymentMethod || 'Not Specified'}
+                      </p>
+                    </div>
+                    {(activeWorker.mobileBankingNumber ||
+                      (activeWorker.paymentMethod &&
+                        activeWorker.paymentMethod !== 'Cash' &&
+                        activeWorker.paymentMethod !== 'Bank Transfer')) && (
+                      <div className="sm:col-span-2">
+                        <p className="text-slate-500 dark:text-slate-400">Mobile Banking Number</p>
+                        <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                          {activeWorker.mobileBankingNumber || 'Not Provided'}
+                        </p>
+                      </div>
+                    )}
+                    {(activeWorker.paymentMethod === 'Bank Transfer' ||
+                      activeWorker.bankName ||
+                      activeWorker.bankAccountNumber ||
+                      activeWorker.bankAccountHolder ||
+                      activeWorker.bankBranchName) && (
+                      <>
+                        <div>
+                          <p className="text-slate-500 dark:text-slate-400">Bank Name</p>
+                          <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                            {activeWorker.bankName || 'Not Provided'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500 dark:text-slate-400">Branch Name</p>
+                          <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                            {activeWorker.bankBranchName || 'Not Provided'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500 dark:text-slate-400">Account Holder Name</p>
+                          <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                            {activeWorker.bankAccountHolder || 'Not Provided'}
+                          </p>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <p className="text-slate-500 dark:text-slate-400">Bank Account Number</p>
+                          <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                            {activeWorker.bankAccountNumber || 'Not Provided'}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
                 {/* Address & Summary */}
                 <div className="space-y-4 text-sm">
                   <div>
@@ -830,6 +1024,168 @@ export function WorkforceDirectory({
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Nominee Information & Verification Documents */}
+                <div className="pt-5 border-t border-slate-200 dark:border-[#1E3258] space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                      Nominee Information &amp; Verification Documents
+                    </h4>
+                    {permissions.canUpdate && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(activeWorker)}
+                        className="text-xs font-medium text-[#0B162C] dark:text-[#E2C27A] hover:text-[#9A7835] dark:hover:underline no-print"
+                      >
+                        Update Nominee
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Nominee Full Name</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.nomineeName || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Relationship</p>
+                      <p className="font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.nomineeRelation || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Nominee Phone</p>
+                      <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.nomineePhone || 'Not Provided'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 dark:text-slate-400">Nominee NID Number</p>
+                      <p className="font-mono tabular-nums font-semibold text-[#0B162C] dark:text-slate-100 mt-0.5">
+                        {activeWorker.nomineeNidNumber || 'Not Provided'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {(activeWorker.nomineePhoto ||
+                    activeWorker.nomineeNidFrontPhoto ||
+                    activeWorker.nomineeNidBackPhoto) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {/* Nominee Photo */}
+                      <div className="border border-slate-200 dark:border-[#243963] rounded-lg overflow-hidden bg-slate-50 dark:bg-[#0B1528]">
+                        <div className="px-3 py-2 border-b border-slate-200 dark:border-[#243963] bg-white dark:bg-[#142341] flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-200">
+                          <span>Nominee Photo</span>
+                          {activeWorker.nomineePhoto && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  src: activeWorker.nomineePhoto!,
+                                  title: `${activeWorker.nomineeName || activeWorker.fullName} — Nominee Photo`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 text-[#0B162C] dark:text-[#E2C27A] hover:text-[#9A7835] no-print"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                              <span>Inspect</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="h-40 flex items-center justify-center p-2">
+                          {activeWorker.nomineePhoto ? (
+                            <img
+                              src={activeWorker.nomineePhoto}
+                              alt={`${activeWorker.nomineeName || 'Nominee'} Photo`}
+                              referrerPolicy="no-referrer"
+                              className="max-h-full max-w-full object-contain rounded"
+                            />
+                          ) : (
+                            <div className="text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+                              <UserIcon className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                              <p>No nominee photo</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Nominee NID Front */}
+                      <div className="border border-slate-200 dark:border-[#243963] rounded-lg overflow-hidden bg-slate-50 dark:bg-[#0B1528]">
+                        <div className="px-3 py-2 border-b border-slate-200 dark:border-[#243963] bg-white dark:bg-[#142341] flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-200">
+                          <span>Nominee NID Front</span>
+                          {activeWorker.nomineeNidFrontPhoto && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  src: activeWorker.nomineeNidFrontPhoto!,
+                                  title: `${activeWorker.nomineeName || activeWorker.fullName} — Nominee NID Front`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 text-[#0B162C] dark:text-[#E2C27A] hover:text-[#9A7835] no-print"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                              <span>Inspect</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="h-40 flex items-center justify-center p-2">
+                          {activeWorker.nomineeNidFrontPhoto ? (
+                            <img
+                              src={activeWorker.nomineeNidFrontPhoto}
+                              alt={`${activeWorker.nomineeName || 'Nominee'} NID Front`}
+                              referrerPolicy="no-referrer"
+                              className="max-h-full max-w-full object-contain rounded"
+                            />
+                          ) : (
+                            <div className="text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+                              <CreditCard className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                              <p>No NID front</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Nominee NID Back */}
+                      <div className="border border-slate-200 dark:border-[#243963] rounded-lg overflow-hidden bg-slate-50 dark:bg-[#0B1528]">
+                        <div className="px-3 py-2 border-b border-slate-200 dark:border-[#243963] bg-white dark:bg-[#142341] flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-200">
+                          <span>Nominee NID Back</span>
+                          {activeWorker.nomineeNidBackPhoto && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  src: activeWorker.nomineeNidBackPhoto!,
+                                  title: `${activeWorker.nomineeName || activeWorker.fullName} — Nominee NID Back`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 text-[#0B162C] dark:text-[#E2C27A] hover:text-[#9A7835] no-print"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                              <span>Inspect</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="h-40 flex items-center justify-center p-2">
+                          {activeWorker.nomineeNidBackPhoto ? (
+                            <img
+                              src={activeWorker.nomineeNidBackPhoto}
+                              alt={`${activeWorker.nomineeName || 'Nominee'} NID Back`}
+                              referrerPolicy="no-referrer"
+                              className="max-h-full max-w-full object-contain rounded"
+                            />
+                          ) : (
+                            <div className="text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+                              <CreditCard className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                              <p>No NID back</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1290,6 +1646,409 @@ export function WorkforceDirectory({
                 className={inputClass}
               />
             </div>
+
+            {/* 1. Personal & Emergency Details */}
+            <div className="pt-4 border-t border-slate-200 dark:border-[#1E3258] space-y-3">
+              <div>
+                <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                  1. Personal &amp; Emergency Details
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Guardian information, blood group, date of birth, and emergency contact details.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Father&apos;s / Husband&apos;s Name
+                  </label>
+                  <input
+                    type="text"
+                    value={guardianName}
+                    onChange={(e) => setGuardianName(e.target.value)}
+                    placeholder="Enter Father's or Husband's full name"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Blood Group
+                  </label>
+                  <select
+                    value={bloodGroup}
+                    onChange={(e) => setBloodGroup(e.target.value as BloodGroup | '')}
+                    className={inputClass}
+                  >
+                    <option value="">Select Blood Group</option>
+                    {BLOOD_GROUPS.map((bg) => (
+                      <option key={bg} value={bg}>
+                        {bg}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Gender
+                  </label>
+                  <select
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as GenderType | '')}
+                    className={inputClass}
+                  >
+                    <option value="">Select Gender</option>
+                    {GENDER_OPTIONS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Emergency Contact Name
+                  </label>
+                  <input
+                    type="text"
+                    value={emergencyContactName}
+                    onChange={(e) => setEmergencyContactName(e.target.value)}
+                    placeholder="Contact person name"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Emergency Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    value={emergencyPhone}
+                    onChange={(e) => setEmergencyPhone(e.target.value)}
+                    placeholder="01XXX-XXXXXX"
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Salary Payment & Banking Information */}
+            <div className="pt-4 border-t border-slate-200 dark:border-[#1E3258] space-y-3">
+              <div>
+                <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                  2. Salary Payment &amp; Banking Information
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Choose preferred salary disbursement method and provide mobile banking or bank account details.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Payment Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as SalaryPaymentMethod | '')}
+                    className={inputClass}
+                  >
+                    <option value="">Select Payment Method</option>
+                    {SALARY_PAYMENT_METHODS.map((pm) => (
+                      <option key={pm} value={pm}>
+                        {pm}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {(paymentMethod === 'bKash' ||
+                  paymentMethod === 'Nagad' ||
+                  paymentMethod === 'Rocket' ||
+                  paymentMethod === 'Upay' ||
+                  paymentMethod === 'Other Mobile Banking' ||
+                  Boolean(mobileBankingNumber)) && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      {paymentMethod &&
+                      paymentMethod !== 'Cash' &&
+                      paymentMethod !== 'Bank Transfer'
+                        ? `${paymentMethod} Number`
+                        : 'Mobile Banking Number'}
+                    </label>
+                    <input
+                      type="text"
+                      value={mobileBankingNumber}
+                      onChange={(e) => setMobileBankingNumber(e.target.value)}
+                      placeholder="01XXX-XXXXXX"
+                      className={`${inputClass} font-mono`}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {(paymentMethod === 'Bank Transfer' ||
+                Boolean(bankName || bankBranchName || bankAccountHolder || bankAccountNumber)) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50/70 dark:bg-[#142341]/50 border border-slate-200 dark:border-[#243963]">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Bank Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="e.g. Dutch-Bangla Bank / Islami Bank"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Branch Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bankBranchName}
+                      onChange={(e) => setBankBranchName(e.target.value)}
+                      placeholder="e.g. Konabari / Gazipur Branch"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Account Holder Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bankAccountHolder}
+                      onChange={(e) => setBankAccountHolder(e.target.value)}
+                      placeholder="Name on bank account"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                      Bank Account Number
+                    </label>
+                    <input
+                      type="text"
+                      value={bankAccountNumber}
+                      onChange={(e) => setBankAccountNumber(e.target.value)}
+                      placeholder="Enter account number"
+                      className={`${inputClass} font-mono`}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Nominee Information & Document Uploads */}
+            <div className="pt-4 border-t border-slate-200 dark:border-[#1E3258] space-y-3">
+              <div>
+                <h4 className="text-xs font-semibold text-[#9A7835] dark:text-[#E2C27A] uppercase tracking-wider">
+                  3. Nominee Information &amp; Document Uploads (Stored in MongoDB)
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Provide nominee details and upload JPG/PNG/WebP photos with automatic optimization.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="sm:col-span-2 md:col-span-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Nominee Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={nomineeName}
+                    onChange={(e) => setNomineeName(e.target.value)}
+                    placeholder="Full name"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Relationship
+                  </label>
+                  <select
+                    value={nomineeRelation}
+                    onChange={(e) => setNomineeRelation(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">Select Relationship</option>
+                    {NOMINEE_RELATIONS.map((rel) => (
+                      <option key={rel} value={rel}>
+                        {rel}
+                      </option>
+                    ))}
+                    {nomineeRelation &&
+                      !(NOMINEE_RELATIONS as readonly string[]).includes(nomineeRelation) && (
+                        <option value={nomineeRelation}>{nomineeRelation}</option>
+                      )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Nominee Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={nomineePhone}
+                    onChange={(e) => setNomineePhone(e.target.value)}
+                    placeholder="01XXX-XXXXXX"
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                    Nominee NID Number
+                  </label>
+                  <input
+                    type="text"
+                    value={nomineeNidNumber}
+                    onChange={(e) => setNomineeNidNumber(e.target.value)}
+                    placeholder="NID number"
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* Nominee Photo */}
+                <div className="border border-slate-200 dark:border-[#243963] rounded-lg p-3 space-y-2 bg-slate-50/50 dark:bg-[#142341]/60">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#0B162C] dark:text-slate-100">
+                    <span>Nominee Photo</span>
+                    {nomineePhoto && (
+                      <button
+                        type="button"
+                        onClick={() => setNomineePhoto('')}
+                        className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="h-28 rounded-md bg-white dark:bg-[#0B1528] border border-slate-200 dark:border-[#263C66] flex items-center justify-center overflow-hidden">
+                    {nomineePhoto ? (
+                      <img
+                        src={nomineePhoto}
+                        alt="Nominee preview"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <UserIcon className="w-7 h-7 text-slate-300 dark:text-slate-600" />
+                    )}
+                  </div>
+                  <label className="inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-md hover:border-[#B8924A] dark:hover:border-[#C9A45C] cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5 text-[#9A7835] dark:text-[#E2C27A]" />
+                    <span>{nomineePhoto ? 'Replace Photo' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleImagePick(e.target.files?.[0], setNomineePhoto);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {/* Nominee NID Front Photo */}
+                <div className="border border-slate-200 dark:border-[#243963] rounded-lg p-3 space-y-2 bg-slate-50/50 dark:bg-[#142341]/60">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#0B162C] dark:text-slate-100">
+                    <span>Nominee NID Front</span>
+                    {nomineeNidFrontPhoto && (
+                      <button
+                        type="button"
+                        onClick={() => setNomineeNidFrontPhoto('')}
+                        className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="h-28 rounded-md bg-white dark:bg-[#0B1528] border border-slate-200 dark:border-[#263C66] flex items-center justify-center overflow-hidden">
+                    {nomineeNidFrontPhoto ? (
+                      <img
+                        src={nomineeNidFrontPhoto}
+                        alt="Nominee NID Front preview"
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <CreditCard className="w-7 h-7 text-slate-300 dark:text-slate-600" />
+                    )}
+                  </div>
+                  <label className="inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-md hover:border-[#B8924A] dark:hover:border-[#C9A45C] cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5 text-[#9A7835] dark:text-[#E2C27A]" />
+                    <span>{nomineeNidFrontPhoto ? 'Replace NID Front' : 'Upload NID Front'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleImagePick(e.target.files?.[0], setNomineeNidFrontPhoto);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {/* Nominee NID Back Photo */}
+                <div className="border border-slate-200 dark:border-[#243963] rounded-lg p-3 space-y-2 bg-slate-50/50 dark:bg-[#142341]/60">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#0B162C] dark:text-slate-100">
+                    <span>Nominee NID Back</span>
+                    {nomineeNidBackPhoto && (
+                      <button
+                        type="button"
+                        onClick={() => setNomineeNidBackPhoto('')}
+                        className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="h-28 rounded-md bg-white dark:bg-[#0B1528] border border-slate-200 dark:border-[#263C66] flex items-center justify-center overflow-hidden">
+                    {nomineeNidBackPhoto ? (
+                      <img
+                        src={nomineeNidBackPhoto}
+                        alt="Nominee NID Back preview"
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <CreditCard className="w-7 h-7 text-slate-300 dark:text-slate-600" />
+                    )}
+                  </div>
+                  <label className="inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold border border-slate-200 dark:border-[#263C66] bg-white dark:bg-[#0B1528] text-[#0B162C] dark:text-slate-100 rounded-md hover:border-[#B8924A] dark:hover:border-[#C9A45C] cursor-pointer">
+                    <ImagePlus className="w-3.5 h-3.5 text-[#9A7835] dark:text-[#E2C27A]" />
+                    <span>{nomineeNidBackPhoto ? 'Replace NID Back' : 'Upload NID Back'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleImagePick(e.target.files?.[0], setNomineeNidBackPhoto);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="shrink-0 px-4 sm:px-6 py-3.5 bg-[#F8F9FB] dark:bg-[#142341] border-t border-slate-200 dark:border-[#1E3258] flex items-center justify-end gap-2.5">
@@ -1315,12 +2074,12 @@ export function WorkforceDirectory({
         </form>
       </ModalShell>
 
-      {/* NID Lightbox Modal */}
+      {/* Document & Photo Lightbox Modal */}
       <ModalShell
         open={Boolean(lightboxImage)}
         onClose={() => setLightboxImage(null)}
-        subtitle={`${settings.companyName} · NID Document Inspection`}
-        title={lightboxImage?.title ?? 'NID Preview'}
+        subtitle={`${settings.companyName} · Document & Photo Inspection`}
+        title={lightboxImage?.title ?? 'Document Preview'}
         maxWidthClass="max-w-3xl"
       >
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-50 dark:bg-[#0B1528] flex items-center justify-center">

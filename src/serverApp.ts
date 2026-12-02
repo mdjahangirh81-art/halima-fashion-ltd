@@ -8,13 +8,19 @@ import {
 } from './lib/auth.js';
 import { repository } from './lib/repository.js';
 import {
+  BLOOD_GROUPS,
+  GENDER_OPTIONS,
   getRolePermissions,
+  SALARY_PAYMENT_METHODS,
   type AccountStatus,
   type AccountingEntryType,
   type AttendanceStatus,
+  type BloodGroup,
   type Department,
+  type GenderType,
   type OrderStatus,
   type QualityStatus,
+  type SalaryPaymentMethod,
   type ScheduleCategory,
   type ScheduleStatus,
   type ShiftType,
@@ -553,6 +559,39 @@ app.post('/api/workers', requireAuth, requireRole(['admin', 'manager']), async (
     const nidBackPhoto = sanitizeImageInput(req.body?.nidBackPhoto);
     const summary = asString(req.body?.summary, 1000) || `${designation} at Halima Fashion Ltd.`;
 
+    // Personal & Emergency Details
+    const bloodGroup = (BLOOD_GROUPS as readonly string[]).includes(req.body?.bloodGroup)
+      ? (req.body.bloodGroup as BloodGroup)
+      : undefined;
+    const guardianName = asString(req.body?.guardianName, 120) || undefined;
+    const dateOfBirth = asString(req.body?.dateOfBirth, 20) || undefined;
+    const gender = (GENDER_OPTIONS as readonly string[]).includes(req.body?.gender)
+      ? (req.body.gender as GenderType)
+      : undefined;
+    const emergencyContactName = asString(req.body?.emergencyContactName, 120) || undefined;
+    const emergencyPhone = asString(req.body?.emergencyPhone, 40) || undefined;
+
+    // Salary Payment & Banking Information
+    const paymentMethod = (SALARY_PAYMENT_METHODS as readonly string[]).includes(
+      req.body?.paymentMethod
+    )
+      ? (req.body.paymentMethod as SalaryPaymentMethod)
+      : undefined;
+    const mobileBankingNumber = asString(req.body?.mobileBankingNumber, 40) || undefined;
+    const bankName = asString(req.body?.bankName, 120) || undefined;
+    const bankBranchName = asString(req.body?.bankBranchName, 120) || undefined;
+    const bankAccountHolder = asString(req.body?.bankAccountHolder, 120) || undefined;
+    const bankAccountNumber = asString(req.body?.bankAccountNumber, 60) || undefined;
+
+    // Nominee Information & Documents
+    const nomineeName = asString(req.body?.nomineeName, 120) || undefined;
+    const nomineeRelation = asString(req.body?.nomineeRelation, 60) || undefined;
+    const nomineePhone = asString(req.body?.nomineePhone, 40) || undefined;
+    const nomineeNidNumber = asString(req.body?.nomineeNidNumber, 40) || undefined;
+    const nomineePhoto = sanitizeImageInput(req.body?.nomineePhoto);
+    const nomineeNidFrontPhoto = sanitizeImageInput(req.body?.nomineeNidFrontPhoto);
+    const nomineeNidBackPhoto = sanitizeImageInput(req.body?.nomineeNidBackPhoto);
+
     if (
       !employeeId ||
       !fullName ||
@@ -594,6 +633,25 @@ app.post('/api/workers', requireAuth, requireRole(['admin', 'manager']), async (
         nidFrontPhoto,
         nidBackPhoto,
         summary,
+        bloodGroup,
+        guardianName,
+        dateOfBirth,
+        gender,
+        emergencyContactName,
+        emergencyPhone,
+        paymentMethod,
+        mobileBankingNumber,
+        bankName,
+        bankBranchName,
+        bankAccountHolder,
+        bankAccountNumber,
+        nomineeName,
+        nomineeRelation,
+        nomineePhone,
+        nomineeNidNumber,
+        nomineePhoto,
+        nomineeNidFrontPhoto,
+        nomineeNidBackPhoto,
       },
       req.authUser!.username
     );
@@ -649,6 +707,77 @@ app.put('/api/workers/:id', requireAuth, requireRole(['admin', 'manager']), asyn
       patch.nidBackPhoto = sanitizeImageInput(req.body.nidBackPhoto) ?? '';
     }
     if (typeof req.body?.summary === 'string') patch.summary = asString(req.body.summary, 1000);
+
+    // Personal & Emergency Details
+    if (req.body?.bloodGroup !== undefined) {
+      patch.bloodGroup = (BLOOD_GROUPS as readonly string[]).includes(req.body.bloodGroup)
+        ? req.body.bloodGroup
+        : '';
+    }
+    if (typeof req.body?.guardianName === 'string') {
+      patch.guardianName = asString(req.body.guardianName, 120);
+    }
+    if (typeof req.body?.dateOfBirth === 'string') {
+      patch.dateOfBirth = asString(req.body.dateOfBirth, 20);
+    }
+    if (req.body?.gender !== undefined) {
+      patch.gender = (GENDER_OPTIONS as readonly string[]).includes(req.body.gender)
+        ? req.body.gender
+        : '';
+    }
+    if (typeof req.body?.emergencyContactName === 'string') {
+      patch.emergencyContactName = asString(req.body.emergencyContactName, 120);
+    }
+    if (typeof req.body?.emergencyPhone === 'string') {
+      patch.emergencyPhone = asString(req.body.emergencyPhone, 40);
+    }
+
+    // Salary Payment & Banking Information
+    if (req.body?.paymentMethod !== undefined) {
+      patch.paymentMethod = (SALARY_PAYMENT_METHODS as readonly string[]).includes(
+        req.body.paymentMethod
+      )
+        ? req.body.paymentMethod
+        : '';
+    }
+    if (typeof req.body?.mobileBankingNumber === 'string') {
+      patch.mobileBankingNumber = asString(req.body.mobileBankingNumber, 40);
+    }
+    if (typeof req.body?.bankName === 'string') {
+      patch.bankName = asString(req.body.bankName, 120);
+    }
+    if (typeof req.body?.bankBranchName === 'string') {
+      patch.bankBranchName = asString(req.body.bankBranchName, 120);
+    }
+    if (typeof req.body?.bankAccountHolder === 'string') {
+      patch.bankAccountHolder = asString(req.body.bankAccountHolder, 120);
+    }
+    if (typeof req.body?.bankAccountNumber === 'string') {
+      patch.bankAccountNumber = asString(req.body.bankAccountNumber, 60);
+    }
+
+    // Nominee Information & Documents
+    if (typeof req.body?.nomineeName === 'string') {
+      patch.nomineeName = asString(req.body.nomineeName, 120);
+    }
+    if (typeof req.body?.nomineeRelation === 'string') {
+      patch.nomineeRelation = asString(req.body.nomineeRelation, 60);
+    }
+    if (typeof req.body?.nomineePhone === 'string') {
+      patch.nomineePhone = asString(req.body.nomineePhone, 40);
+    }
+    if (typeof req.body?.nomineeNidNumber === 'string') {
+      patch.nomineeNidNumber = asString(req.body.nomineeNidNumber, 40);
+    }
+    if (req.body?.nomineePhoto !== undefined) {
+      patch.nomineePhoto = sanitizeImageInput(req.body.nomineePhoto) ?? '';
+    }
+    if (req.body?.nomineeNidFrontPhoto !== undefined) {
+      patch.nomineeNidFrontPhoto = sanitizeImageInput(req.body.nomineeNidFrontPhoto) ?? '';
+    }
+    if (req.body?.nomineeNidBackPhoto !== undefined) {
+      patch.nomineeNidBackPhoto = sanitizeImageInput(req.body.nomineeNidBackPhoto) ?? '';
+    }
 
     const updated = await repository.updateWorker(id, patch, req.authUser!.username);
     if (!updated) {
@@ -1359,9 +1488,50 @@ app.delete('/api/quality-logs/:id', requireAuth, requireRole(['admin']), async (
 });
 
 // --- MANAGING DIRECTORS / OWNERS ---
-app.get('/api/owners', async (_req: Request, res: Response) => {
+function sanitizeHttpUrl(value: unknown, maxLen = 300): string {
+  const raw = asString(value, maxLen);
+  if (!raw) return '';
+  if (/^(javascript|data|vbscript):/i.test(raw)) return '';
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   try {
-    const owners = await repository.listOwners();
+    const parsed = new URL(candidate);
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.includes('.')
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return '';
+}
+
+function parseOptionalBoundedNumber(
+  value: unknown,
+  min: number,
+  max: number
+): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(min, Math.min(max, n));
+}
+
+app.get('/api/owners', async (req: Request, res: Response) => {
+  try {
+    let includeConfidential = false;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const payload = verifySessionToken(authHeader.slice(7).trim());
+      if (payload) {
+        const caller = await repository.findUserById(payload.userId);
+        if (caller && caller.status === 'active' && caller.role === 'admin') {
+          includeConfidential = true;
+        }
+      }
+    }
+    const owners = await repository.listOwners({ includeConfidential });
     res.json({ owners });
   } catch (err) {
     console.error('List owners error:', err);
@@ -1379,6 +1549,12 @@ app.post('/api/owners', requireAuth, requireRole(['admin']), async (req: Authent
     const photoUrl = sanitizeImageInput(req.body?.photoUrl);
     const bio = asString(req.body?.bio, 5000);
     const highlights = asString(req.body?.highlights, 2000);
+    const education = asString(req.body?.education, 200);
+    const experienceYears = parseOptionalBoundedNumber(req.body?.experienceYears, 0, 80);
+    const linkedinUrl = sanitizeHttpUrl(req.body?.linkedinUrl, 300);
+    const signatureUrl = sanitizeImageInput(req.body?.signatureUrl);
+    const sharePercentage = parseOptionalBoundedNumber(req.body?.sharePercentage, 0, 100);
+    const nidOrTinNumber = asString(req.body?.nidOrTinNumber, 80);
     const orderIndex = asNumber(req.body?.orderIndex, 0);
     const status = req.body?.status === 'Honorary' || req.body?.status === 'Advisor'
       ? req.body.status
@@ -1399,6 +1575,12 @@ app.post('/api/owners', requireAuth, requireRole(['admin']), async (req: Authent
         photoUrl,
         bio,
         highlights: highlights || undefined,
+        education: education || undefined,
+        experienceYears: experienceYears ?? undefined,
+        linkedinUrl: linkedinUrl || undefined,
+        signatureUrl,
+        sharePercentage: sharePercentage ?? undefined,
+        nidOrTinNumber: nidOrTinNumber || undefined,
         orderIndex,
         status,
       },
@@ -1423,6 +1605,22 @@ app.put('/api/owners/:id', requireAuth, requireRole(['admin']), async (req: Auth
     if (req.body?.photoUrl !== undefined) patch.photoUrl = sanitizeImageInput(req.body.photoUrl) || '';
     if (typeof req.body?.bio === 'string') patch.bio = asString(req.body.bio, 5000);
     if (typeof req.body?.highlights === 'string') patch.highlights = asString(req.body.highlights, 2000);
+    if (typeof req.body?.education === 'string') patch.education = asString(req.body.education, 200);
+    if (req.body?.experienceYears !== undefined) {
+      patch.experienceYears = parseOptionalBoundedNumber(req.body.experienceYears, 0, 80);
+    }
+    if (typeof req.body?.linkedinUrl === 'string') {
+      patch.linkedinUrl = sanitizeHttpUrl(req.body.linkedinUrl, 300);
+    }
+    if (req.body?.signatureUrl !== undefined) {
+      patch.signatureUrl = sanitizeImageInput(req.body.signatureUrl) || '';
+    }
+    if (req.body?.sharePercentage !== undefined) {
+      patch.sharePercentage = parseOptionalBoundedNumber(req.body.sharePercentage, 0, 100);
+    }
+    if (typeof req.body?.nidOrTinNumber === 'string') {
+      patch.nidOrTinNumber = asString(req.body.nidOrTinNumber, 80);
+    }
     if (req.body?.orderIndex !== undefined) patch.orderIndex = asNumber(req.body.orderIndex, 0);
     if (['Active', 'Honorary', 'Advisor'].includes(req.body?.status)) patch.status = req.body.status;
 
@@ -1461,10 +1659,29 @@ const VALID_FEED_CATEGORIES = [
   'factory_news',
 ];
 
+function sanitizeFeedPhotos(input: unknown, fallbackSingle?: string): string[] {
+  const list: string[] = [];
+  if (Array.isArray(input)) {
+    for (const item of input) {
+      const clean = sanitizeImageInput(item);
+      if (clean && !list.includes(clean)) {
+        list.push(clean);
+      }
+      if (list.length >= 4) break;
+    }
+  }
+  if (list.length === 0 && fallbackSingle) {
+    list.push(fallbackSingle);
+  }
+  return list.slice(0, 4);
+}
+
 app.get('/api/feed-posts', async (req: Request, res: Response) => {
   try {
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-    const posts = await repository.listFeedPosts(category);
+    const departmentTag =
+      typeof req.query.departmentTag === 'string' ? req.query.departmentTag : undefined;
+    const posts = await repository.listFeedPosts(category, departmentTag);
     res.json({ posts });
   } catch (err) {
     console.error('List feed posts error:', err);
@@ -1479,12 +1696,18 @@ app.post('/api/feed-posts', requireAuth, requireRole(['admin']), async (req: Aut
       : 'factory_news';
     const title = asString(req.body?.title, 200);
     const content = asString(req.body?.content, 8000);
-    const photoUrl = sanitizeImageInput(req.body?.photoUrl);
+    const singlePhoto = sanitizeImageInput(req.body?.photoUrl);
+    const photos = sanitizeFeedPhotos(req.body?.photos, singlePhoto);
+    const photoUrl = singlePhoto || photos[0];
     const caption = asString(req.body?.caption, 400);
     const workerName = asString(req.body?.workerName, 120);
     const workerDesignation = asString(req.body?.workerDesignation, 100);
     const workerPhotoUrl = sanitizeImageInput(req.body?.workerPhotoUrl);
     const badge = asString(req.body?.badge, 100);
+    const departmentTag = asString(req.body?.departmentTag, 80);
+    const isPinned = Boolean(req.body?.isPinned);
+    const rawEventDate = asString(req.body?.eventDate, 20);
+    const eventDate = isValidDateKey(rawEventDate) ? rawEventDate : undefined;
 
     if (!title || !content) {
       res.status(400).json({ error: 'Post title and story content are required.' });
@@ -1497,12 +1720,17 @@ app.post('/api/feed-posts', requireAuth, requireRole(['admin']), async (req: Aut
         title,
         content,
         photoUrl,
+        photos: photos.length > 0 ? photos : undefined,
         caption: caption || undefined,
         workerName: workerName || undefined,
         workerDesignation: workerDesignation || undefined,
         workerPhotoUrl: workerPhotoUrl || undefined,
         badge: badge || undefined,
+        departmentTag: departmentTag || undefined,
+        isPinned,
+        eventDate,
         likesCount: 0,
+        celebrationsCount: 0,
         authorName: req.authUser!.fullName,
         authorRole: req.authUser!.role === 'admin' ? 'Executive Admin' : 'Factory Management',
       },
@@ -1522,7 +1750,15 @@ app.put('/api/feed-posts/:id', requireAuth, requireRole(['admin']), async (req: 
     if (VALID_FEED_CATEGORIES.includes(req.body?.category)) patch.category = req.body.category;
     if (typeof req.body?.title === 'string') patch.title = asString(req.body.title, 200);
     if (typeof req.body?.content === 'string') patch.content = asString(req.body.content, 8000);
-    if (req.body?.photoUrl !== undefined) patch.photoUrl = sanitizeImageInput(req.body.photoUrl) || '';
+    if (Array.isArray(req.body?.photos)) {
+      const sanitizedPhotos = sanitizeFeedPhotos(req.body.photos);
+      patch.photos = sanitizedPhotos;
+      patch.photoUrl = sanitizedPhotos[0] || '';
+    } else if (req.body?.photoUrl !== undefined) {
+      const cleanSingle = sanitizeImageInput(req.body.photoUrl) || '';
+      patch.photoUrl = cleanSingle;
+      patch.photos = cleanSingle ? [cleanSingle] : [];
+    }
     if (typeof req.body?.caption === 'string') patch.caption = asString(req.body.caption, 400);
     if (typeof req.body?.workerName === 'string') patch.workerName = asString(req.body.workerName, 120);
     if (typeof req.body?.workerDesignation === 'string') {
@@ -1532,6 +1768,16 @@ app.put('/api/feed-posts/:id', requireAuth, requireRole(['admin']), async (req: 
       patch.workerPhotoUrl = sanitizeImageInput(req.body.workerPhotoUrl) || '';
     }
     if (typeof req.body?.badge === 'string') patch.badge = asString(req.body.badge, 100);
+    if (typeof req.body?.departmentTag === 'string') {
+      patch.departmentTag = asString(req.body.departmentTag, 80);
+    }
+    if (typeof req.body?.isPinned === 'boolean') {
+      patch.isPinned = req.body.isPinned;
+    }
+    if (typeof req.body?.eventDate === 'string') {
+      const rawDate = asString(req.body.eventDate, 20);
+      patch.eventDate = isValidDateKey(rawDate) ? rawDate : '';
+    }
 
     const updated = await repository.updateFeedPost(id, patch, req.authUser!.username);
     if (!updated) {
@@ -1570,6 +1816,20 @@ app.post('/api/feed-posts/:id/like', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Like feed post error:', err);
     res.status(500).json({ error: 'Failed to like feed post.' });
+  }
+});
+
+app.post('/api/feed-posts/:id/celebrate', async (req: Request, res: Response) => {
+  try {
+    const celebrationsCount = await repository.celebrateFeedPost(asString(req.params.id, 100));
+    if (celebrationsCount === null) {
+      res.status(404).json({ error: 'Feed post not found.' });
+      return;
+    }
+    res.json({ celebrationsCount });
+  } catch (err) {
+    console.error('Celebrate feed post error:', err);
+    res.status(500).json({ error: 'Failed to celebrate feed post.' });
   }
 });
 
